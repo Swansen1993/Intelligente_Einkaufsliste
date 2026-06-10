@@ -1,12 +1,31 @@
 <script setup lang="ts">
+
+import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
+const hochgeladenePDFs = ref<File[]>([]);
+
+// Auspacken der Dateienliste die vom Browser übergeben wurde wir wollen immer nur 1 pdf datei empfangen und in der Seitenleiste speichern
+function verarbeitegedropptePdfs (event: DragEvent){
+  const dateiListe = event.dataTransfer?.files;
+     if (!dateiListe) return;  // Wenn die Dateiliste Leer ist brechen wir ab 
+
+  const einzelneDatei = dateiListe[0]; // Wir entnehmen nur die erste Datei in der Liste 
+      if (!einzelneDatei) return       // Nach der Prüfung haben wir sicher ein File in der Variable einzelneDatei
+     hochgeladenePDFs.value.push(einzelneDatei) // Absoeichern des Files in dem Array. 
+}
+
+function loescheDatei (indexZuLoeschen:number) {
+  hochgeladenePDFs.value.splice(indexZuLoeschen, 1)
+}
 
 </script>
 
 <template>
 
- <div class="app">
+ <div @dragover.prevent
+      @drop.prevent
+       class="app">
   
 
      <p class = "intelligente-einkaufsliste">
@@ -19,11 +38,15 @@ import { RouterLink } from 'vue-router';
 
  <div class="main-content">
   <div class="seitenleiste-pdf">
-    <p class="seitenleiste-hinweis">Maximum an 5 PDF-Dateien erlaubt</p>
+    <p class="seitenleiste-hinweis">Maximum an 5 PDF-Dateien erlaubt:</p>
     <div>
     <ul class = dateienliste>
-      <li>
+
+      <li v-for= "(datei, index) in hochgeladenePDFs" :key="index" class="PDFDateiSeitenliste">
+        <span>{{ datei.name }}</span>
+        <button @click="loescheDatei(index)" class="button-loeschen">X</button>
       </li>
+
      </ul>
     </div>
   </div>
@@ -32,7 +55,8 @@ import { RouterLink } from 'vue-router';
     <div class ="dropzone-header">
       PDF-Upload: Füge deine Dateien in das untere Feld ein
     </div> 
-     <div class="dropzone-area">
+     <div class="dropzone-area"
+           @drop.prevent="verarbeitegedropptePdfs">
       <p>Bitte füge deine Rezepte hier als PDF-Datei ein <br>(Drag and Drop)<br/></p>
     </div>
   </div>
@@ -116,6 +140,32 @@ import { RouterLink } from 'vue-router';
   overflow-y: auto;
   }
 
+  .PDFDateiSeitenliste{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    margin-bottom: 8px;
+    margin-right: 8px;
+    padding: 8px;
+    border: 3px double black;
+    background-color: antiquewhite;
+  }
+
+  .button-loeschen{
+    font-size: large;
+    background-color: red;
+    color: black;
+    font-weight: 100;
+    border: 1px;
+    margin-left: 10px;
+  }
+
+  .button-loeschen:hover{
+    transform: scale(1.3);
+  }
+
+  
  .dropzone-complete-container{
   display: flex;
   flex: 3;
