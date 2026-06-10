@@ -12,11 +12,17 @@ function verarbeitegedropptePdfs (event: DragEvent){
 
   const einzelneDatei = dateiListe[0]; // Wir entnehmen nur die erste Datei in der Liste 
       if (!einzelneDatei) return       // Nach der Prüfung haben wir sicher ein File in der Variable einzelneDatei
-      if (hochgeladenePDFs.value.length>=5){
-        alert("Maximum von 5 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!")
+
+      if (einzelneDatei.type !== 'application/pdf'){
+        alert("Stop! Es sind nur PDF-Dateien erlaubt!")
         return;
       }
-      
+
+      if (hochgeladenePDFs.value.length>=5){    // Maximum einführen 
+        alert("Maximum von 5 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!")
+        return;   // Funktion wird abgebrochen falls versucht wird mehr als 5 Dateien hochzuladen 
+      }
+
      hochgeladenePDFs.value.push(einzelneDatei) // Absoeichern des Files in dem Array. 
 }
 
