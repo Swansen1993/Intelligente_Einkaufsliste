@@ -148,13 +148,18 @@ import { RouterLink } from 'vue-router';
   border: 8px double black;
   padding: 15px;
   align-items: center;
-  background-color: azure;
+  background-color: aliceblue;
   justify-content: center;
   text-align: center;
   color: black;
   font-weight: bold;
   font-size: larger;
   min-height: 0;
+  }
+
+  .dropzone-area:hover{
+    background-color: azure;
+    color: green;
   }
 
  .button-berechne-menge{
@@ -172,6 +177,10 @@ import { RouterLink } from 'vue-router';
     margin-right: 25px;
     height: 50px;
     width: fit-content;
+  }
+  .button-berechne-menge:hover{
+    background-color: darkred;
+    color:antiquewhite
   }
  
 </style>
