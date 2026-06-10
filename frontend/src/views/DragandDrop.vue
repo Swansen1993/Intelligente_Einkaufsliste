@@ -1,0 +1,177 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router';
+
+
+</script>
+
+<template>
+
+ <div class="app">
+  
+
+     <p class = "intelligente-einkaufsliste">
+      Intelligente Einkaufsliste
+    </p>
+
+    <p class ="info-box-motivation">
+      Mit nur einem Klick zur fertigen Einkaufsliste. Lade einfach deine Rezepte als PDF-Datei hoch und bestätige mit dem Button berechne Menge. Probier es gleich aus.
+    </p>
+
+ <div class="main-content">
+  <div class="seitenleiste-pdf">
+    <p class="seitenleiste-hinweis">Maximum an 5 PDF-Dateien erlaubt</p>
+    <div>
+    <ul class = dateienliste>
+      <li>
+      </li>
+     </ul>
+    </div>
+  </div>
+
+  <div class="dropzone-complete-container">
+    <div class ="dropzone-header">
+      PDF-Upload: Füge deine Dateien in das untere Feld ein
+    </div> 
+     <div class="dropzone-area">
+      <p>Bitte füge deine Rezepte hier als PDF-Datei ein <br>(Drag and Drop)<br/></p>
+    </div>
+  </div>
+ </div>
+
+  
+  <div>
+   <router-link to="/einkausliste" custom v-slot="{navigate}">
+    <button class="button-berechne-menge" @click="navigate" role="link">Berechne Menge</button>
+   </router-link>
+  </div>
+
+</div>
+
+  
+</template>
+
+
+<style scoped>
+
+ :global(#app){
+  display: block !important;}
+
+  .app{
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: bisque;
+    box-sizing: border-box;
+    padding: 20px;
+  }
+
+  .intelligente-einkaufsliste{
+  flex-shrink: 0;
+  width: fit-content;
+  background-color: lightskyblue;
+  border: 2px solid black;
+  padding: 10px;
+  color: black;
+  margin-top: 0px;
+  margin-left: 25px;
+  font-size: x-large;
+  font-weight: bold;
+ }
+ 
+ .info-box-motivation{
+  flex-shrink: 0;
+  width: fit-content;
+  background-color: lightgrey;
+  border: 2px solid black;
+  padding: 15px;
+  color: black;
+  margin-top: 20px;
+  margin-left: 25px;
+  margin-right: 20px;
+  font-size: large;
+  font-weight: bold;
+ }
+
+ .main-content{
+  display: flex;
+  flex: 1;
+  gap: 40px;
+  margin-top: 50px;
+  min-height: 0; /* Important for flex-grow to work without overflow */
+  }
+
+ .seitenleiste-pdf{
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: lightgray;
+  border: 2px solid black;
+  padding: 15px;
+  margin-left: 25px;
+  color: black;
+  font-size: x-large;
+  font-weight: bolder;
+  overflow-y: auto;
+  }
+
+ .dropzone-complete-container{
+  display: flex;
+  flex: 3;
+  flex-direction: column;
+  padding: 15px;
+  background-color: lightslategrey;
+  border: 2px solid black;
+  margin-right: 25px;
+  min-height: 0;
+  }
+
+ .dropzone-header{
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 2px solid black;
+  background-color: azure;
+  padding: 10px;
+  margin-bottom: 20px;
+  color: black;
+  font-weight: bold;
+  font-size: large;
+  }
+
+ .dropzone-area{
+  flex: 1;
+  display: flex;
+  border: 8px double black;
+  padding: 15px;
+  align-items: center;
+  background-color: azure;
+  justify-content: center;
+  text-align: center;
+  color: black;
+  font-weight: bold;
+  font-size: larger;
+  min-height: 0;
+  }
+
+ .button-berechne-menge{
+    flex-shrink: 0;
+    display: flex;
+    border: 2px solid black;
+    background-color: red;
+    color: black;
+    font-weight: 1000;
+    font-size: large;
+    margin-left: auto;
+    padding: 15px;
+    margin-bottom: 10px;
+    margin-top: 40px;
+    margin-right: 25px;
+    height: 50px;
+    width: fit-content;
+  }
+ 
+</style>
