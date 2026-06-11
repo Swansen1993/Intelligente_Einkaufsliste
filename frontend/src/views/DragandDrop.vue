@@ -1,26 +1,63 @@
 <script setup lang="ts">
 
 import { ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { useRouter } from 'vue-router';
 
 const hochgeladenePDFs = ref<File[]>([]);
+const router = useRouter()
 
-// Auspacken der Dateienliste die vom Browser übergeben wurde wir wollen immer nur 1 pdf datei empfangen und in der Seitenleiste speichern
+
+// Programatisches Routing wird eingeführt, dadurch wird das Routing durch den Vue router erst nach einer erfolgreichen Antwort des Backend durchgeführt
+async function sendeDatenInsBackend(){
+  if (hochgeladenePDFs.value.length === 0){
+  alert("Mindestens eine Datei hochladen")
+  return;
+ }
+
+ const packet = new FormData();
+  hochgeladenePDFs.value.forEach((datei) =>
+   packet.append("rezepte", datei)
+ );
+
+  try{
+  const antwort = await fetch('http://localhost:3000/einkaufsliste',{
+  method: 'POST',
+  body: packet 
+  });
+ 
+  if (antwort.ok){
+   const einkaufslisteDaten = await antwort.json();
+   router.push({name : 'einkaufsliste'});
+  console.log("Berechnung erfolgreich", einkaufslisteDaten)
+   }
+  
+  else{
+    alert("Fehler beim berechnen der Einkaufliste");
+  }
+}
+
+ catch(fehler){
+ console.error("netzwerkfehler",fehler);
+ }
+} 
+
+
+
 function verarbeitegedropptePdfs (event: DragEvent){
   const dateiListe = event.dataTransfer?.files;
      if (!dateiListe) return;  // Wenn die Dateiliste Leer ist brechen wir ab 
 
   const einzelneDatei = dateiListe[0]; // Wir entnehmen nur die erste Datei in der Liste 
-      if (!einzelneDatei) return       // Nach der Prüfung haben wir sicher ein File in der Variable einzelneDatei
+      if (!einzelneDatei) return       // Nach der Prüfung ist in der variable ganz sicher eine Datei = Datentyp File
 
-      if (einzelneDatei.type !== 'application/pdf'){
+      if (einzelneDatei.type !== 'application/pdf'){  // Prüfung ob eine pdf datei abgelegt wurde
         alert("Stop! Es sind nur PDF-Dateien erlaubt!")
         return;
       }
 
       if (hochgeladenePDFs.value.length>=5){    // Maximum einführen 
         alert("Maximum von 5 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!")
-        return;   // Funktion wird abgebrochen falls versucht wird mehr als 5 Dateien hochzuladen 
+        return;   // Funktion wird abgebrochen, falls versucht wird mehr als 5 Dateien hochzuladen 
       }
 
      hochgeladenePDFs.value.push(einzelneDatei) // Absoeichern des Files in dem Array. 
@@ -75,9 +112,7 @@ function loescheDatei (indexZuLoeschen:number) {
 
   
   <div>
-   <router-link to="/einkausliste" custom v-slot="{navigate}">
-    <button class="button-berechne-menge" @click="navigate" role="link">Berechne Menge</button>
-   </router-link>
+    <button  @click="sendeDatenInsBackend" class="button-berechne-menge">Berechne Menge</button>
   </div>
 
 </div>
@@ -194,7 +229,7 @@ function loescheDatei (indexZuLoeschen:number) {
   align-items: center;
   justify-content: center;
   text-align: center;
-  border: 2px solid black;
+  border: 3px solid black;
   background-color: azure;
   padding: 10px;
   margin-bottom: 20px;
