@@ -1,14 +1,20 @@
-import { Controller, Post, Body, } from '@nestjs/common';
+import { Controller, Post,  } from '@nestjs/common';
 import { EinheitenAuslesenStandardisierenService } from './einheiten_auslesen_standardisieren.service';
-import { CreateEinheitenAuslesenStandardisierenDto } from './dto/create-einheiten_auslesen_standardisieren.dto';
+import { UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { UploadedFiles } from '@nestjs/common';
+import {Multer} from 'Multer'
+
 
 
 @Controller('einheiten-auslesen-standardisieren')
 export class EinheitenAuslesenStandardisierenController {
   constructor(private readonly einheitenAuslesenStandardisierenService: EinheitenAuslesenStandardisierenService) { }
 
-  @Post()
-  create(@Body() createEinheitenAuslesenStandardisierenDto: CreateEinheitenAuslesenStandardisierenDto) {
-    return this.einheitenAuslesenStandardisierenService.create(createEinheitenAuslesenStandardisierenDto);
-  }
+@Post("berechne")
+@UseInterceptors(FilesInterceptor("rezepte", 5))
+async dateienAuslesen(@UploadedFiles() files: Array<Express.Multer.File>) {
+
+}
+
 }

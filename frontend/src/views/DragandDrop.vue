@@ -20,7 +20,7 @@ async function sendeDatenInsBackend(){
  );
 
   try{
-  const antwort = await fetch('http://localhost:3000/einkaufsliste',{
+  const antwort = await fetch('http://localhost:3000/einheiten-auslesen-standardisieren/berechne',{
   method: 'POST',
   body: packet 
   });
