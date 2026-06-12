@@ -1,15 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { EinheitenASClass } from './einheiten_auslesen_standardisieren.service';
+import { EinheitenAusleseStandaClass } from './einheiten_auslesen_standardisieren.service';
 
 describe('EinheitenAuslesenStandardisierenService', () => {
-  let service: EinheitenASClass;
+  let service: EinheitenAusleseStandaClass;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [EinheitenASClass],
+      providers: [EinheitenAusleseStandaClass],
     }).compile();
 
-    service = module.get<EinheitenASClass>(EinheitenASClass);
+    service = module.get<EinheitenAusleseStandaClass>(
+      EinheitenAusleseStandaClass,
+    );
   });
 
   it('should be defined', () => {

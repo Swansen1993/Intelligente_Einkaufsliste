@@ -1,5 +1,5 @@
 
-const ALLGEMEINE_MENGEN = {
+export const ALLGEMEINE_MENGEN = {
   tl: 5,        // Teelöffel
   el: 15,       // Esslöffel
   schuss: 20,   // Ein Schluck / Schuss
