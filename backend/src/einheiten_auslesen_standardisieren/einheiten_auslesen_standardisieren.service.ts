@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ALLGEMEINE_MENGEN, ZUTATEN_KATALOG } from './zutatenkatalog';
-const pdfParse = require('pdf-parse'); // Javascript um nur die Funktion zu benutzen und nicht das modul
+import pdfParse from 'pdf-parse-fork';
 
 export interface AnalysiereZutat {
   // Interface einführen um festzulegen wie die extrahierten Daten aus den PDFs ausssehen sollen

@@ -27,5 +27,30 @@ export class EinheitenAuslesenStandardisierenController {
     );
 
     const dateienLebensmittelsammeln: AnalysiereZutat[] = [];
+
+    for (const einzelneDatei of files) {
+      console.log(`Verarbeitete Datei ${einzelneDatei.originalname}`);
+
+      try {
+        const pdfTextExtraktion =
+          await this.einheitenAuslesenStandardisierenService.extrahierePDFText(
+            einzelneDatei.buffer,
+          );
+
+        const lebensmittelPDF =
+          await this.einheitenAuslesenStandardisierenService.analyseundStandardisierung(
+            pdfTextExtraktion,
+          );
+
+        dateienLebensmittelsammeln.push(...lebensmittelPDF);
+      } catch (error) {
+        console.log(error);
+      }
+    }
+    console.log(
+      `"Verarbeitung abgeschlossen es wurden ${dateienLebensmittelsammeln.length} Zutaten gefunden`,
+    );
+
+    return dateienLebensmittelsammeln;
   }
 }
