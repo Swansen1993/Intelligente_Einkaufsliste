@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Post,  } from '@nestjs/common';
-import { EinheitenAuslesenStandardisierenService } from './einheiten_auslesen_standardisieren.service';
+import { EinheitenASClass } from './einheiten_auslesen_standardisieren.service';
 import { UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { UploadedFiles } from '@nestjs/common';
@@ -9,7 +9,7 @@ import {Multer} from 'Multer'
 
 @Controller('einheiten-auslesen-standardisieren')
 export class EinheitenAuslesenStandardisierenController {
-  constructor(private readonly einheitenAuslesenStandardisierenService: EinheitenAuslesenStandardisierenService) { }
+  constructor(private readonly einheitenAuslesenStandardisierenService: EinheitenASClass) { }
 
 @Post("berechne")
 @UseInterceptors(FilesInterceptor("rezepte", 5))
@@ -19,5 +19,4 @@ async dateienAuslesen(@UploadedFiles() files: Array<Express.Multer.File>) {
  }
   console.log(`Das Backend hat ${files.length} Datei erfolgreich hochgeladen` )
  }
-
 }
