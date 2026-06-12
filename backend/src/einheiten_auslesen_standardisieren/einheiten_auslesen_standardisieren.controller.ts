@@ -17,7 +17,7 @@ async dateienAuslesen(@UploadedFiles() files: Array<Express.Multer.File>) {
  if (!files || files.length === 0){
   throw new BadRequestException ("FEHLER! Es wurden keine Dateien hochgeladen ")
  }
-  console.log(`Das Backend hat ${files.length} Datei erfolgreich hochgeladen`)
+  console.log(`Das Backend hat ${files.length} Datei erfolgreich hochgeladen` )
  }
 
 }
