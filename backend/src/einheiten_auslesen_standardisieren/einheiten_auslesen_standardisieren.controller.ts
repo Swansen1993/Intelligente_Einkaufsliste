@@ -37,6 +37,15 @@ export class EinheitenAuslesenStandardisierenController {
             einzelneDatei.buffer,
           );
 
+        const reparierterStickyTest =
+          this.einheitenAuslesenStandardisierenService.repariereStickyText(
+            pdfTextExtraktion,
+          );
+
+        console.log('--- START ROHTEXT AUS PDF ---');
+        console.log(reparierterStickyTest);
+        console.log('--- ENDE ROHTEXT AUS PDF ---');
+
         const lebensmittelPDF =
           await this.einheitenAuslesenStandardisierenService.analyseundStandardisierung(
             pdfTextExtraktion,
