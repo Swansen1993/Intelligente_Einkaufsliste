@@ -964,6 +964,8 @@ export const ZUTATEN_KATALOG = {
       'pflanzenoel',
       'sonnenblumenöl',
       'sonnenblumenoel',
+      'Sonnenblumenoel',
+      'Sonnenblumenöl',
       'rapsöl',
       'rapsoel',
     ],
@@ -1025,13 +1027,6 @@ export const ZUTATEN_KATALOG = {
     stueck: 0.2,
     mittelgross: 0.2,
   },
-  piment: {
-    standardEinheit: 'g',
-    kategorie: 'Gewürze',
-    aliase: ['pimentkörner', 'pimentkoerner', 'pimentkorn', 'nelkenpfeffer'],
-    stueck: 0.3,
-    tl: 3,
-  },
   senfkörner: {
     standardEinheit: 'g',
     kategorie: 'Gewürze',
@@ -1047,4 +1042,23 @@ export const ZUTATEN_KATALOG = {
     aliase: ['eier'],
   },
   rotweinessig: { standardEinheit: 'ml' as const, el: 15 },
+  wasser: {
+    standardEinheit: 'ml' as const,
+    tasse: 200,
+    liter: 1000,
+    tl: 5,
+    el: 15,
+  },
+  'bourbon-vanile-extrakt': {
+    standardEinheit: 'ml' as const,
+    tl: 5,
+    el: 15,
+  },
+  mineralwasser: {
+    standardEinheit: 'ml' as const,
+    tasse: 200,
+    liter: 1000,
+    tl: 5,
+    el: 15,
+  },
 } as const;

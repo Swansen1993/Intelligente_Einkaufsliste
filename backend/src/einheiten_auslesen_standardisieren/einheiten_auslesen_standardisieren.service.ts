@@ -107,7 +107,6 @@ export class EinheitenAusleseStandaClass {
     const repariereverklebtenText = this.repariereStickyText(nurText);
     const zeilen = repariereverklebtenText.split('\n');
     const ergebnisliste: AnalysiereZutat[] = [];
-
     const alleWoerter: string[] = [];
 
     for (const [hauptkey, daten] of Object.entries(ZUTATEN_KATALOG)) {
@@ -130,7 +129,16 @@ export class EinheitenAusleseStandaClass {
     // Erstellen des Zutatenlexikons alle Lebensmittel in der Liste haben das Label 'Zutat'
     const einkaufslexikon: Record<string, string> = {};
     alleWoerter.forEach((wort) => {
-      einkaufslexikon[wort] = 'Zutat';
+      const sauber = wort.toLowerCase().trim();
+      einkaufslexikon[sauber] = 'Zutat';
+
+      const umlateEntfernen = sauber
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/ß/g, 'ss');
+
+      einkaufslexikon[umlateEntfernen] = 'Zutat';
     });
 
     // Markennamen ignorieren
@@ -143,19 +151,24 @@ export class EinheitenAusleseStandaClass {
 
       const zeileklein = einzelnezeile.toLowerCase().trim();
 
-      const zutatgefunden = nlp(zeileklein, einkaufslexikon);
+      const umlauteEntfernenNLP = zeileklein
+        .replace(/ä/g, 'ae')
+        .replace(/ö/g, 'oe')
+        .replace(/ü/g, 'ue')
+        .replace(/ß/g, 'ss');
+
+      const zutatgefunden = nlp(umlauteEntfernenNLP, einkaufslexikon);
       const istZutat = zutatgefunden.has('#Zutat');
       const startetMitMenge =
         /^\d|^[0-9]|^etwas\s|^etwa\s|^bund\s|^eine\s|^ein\s/i.test(zeileklein);
 
-      // Wenn mitten in der Lebensmittelliste Überschriften auftauchen entfernen wir diese, dabei wird geprüft ob die zu untersuchende Zeile
-      // Muss entweder ein Lebensmittel und die Zeile startet mit einer Menge beinhaltet,  falls beides nicht zutrifft wird die Zeile übersprungen.
-      // Bietet auch einen schutz davor das lebensmittel vom Rezeptteil ausgelesen und gespeichert werden.
+      // Wenn mitten in der Lebensmittelliste Überschriften auftauchen entfernen wir diese.
+      // Die Zeile muss entweder ein Lebensmittel beinhalten oder die Zeile startet mit einer Menge,  falls beides nicht zutrifft wird die Zeile übersprungen.
+      // Bietet auch einen schutz davor das lebensmittel vom Rezeptteil ausgelesen und gespeichert werden. Falls eines von beidem zutrifft wird das wort extrahiert.
       if (!startetMitMenge || !istZutat) {
         continue;
       }
 
-      // Menge der Lebensmittel berechnen
       let imKatalogGefunden = false;
 
       // Text den Compromise gefunden hat -> Berarbeitet
@@ -178,11 +191,40 @@ export class EinheitenAusleseStandaClass {
 
         if (!istkomplettesWort) {
           imKatalogGefunden = false;
-          nameLebensmittelFinal = einzelnezeile.trim();
+          nameLebensmittelFinal = einzelnezeile.trim().toLowerCase();
 
           this.logger.log(
             `[NLP-Treffer] Extrahiertes Wort das nicht im Lexikon steht: "${nameLebensmittelFinal}"`,
           );
+
+          let ungetrackteEinheit:
+            | 'g'
+            | 'ml'
+            | 'pck'
+            | 'bund'
+            | 'blaetter'
+            | 'stueck' = 'g';
+
+          if (zeileklein.includes('ml') || zeileklein.includes('milliliter'))
+            ungetrackteEinheit = 'ml';
+          else if (zeileklein.includes('pck') || zeileklein.includes('packung'))
+            ungetrackteEinheit = 'pck';
+          else if (zeileklein.includes('bund')) ungetrackteEinheit = 'bund';
+          else if (zeileklein.includes('g')) ungetrackteEinheit = 'g';
+          else ungetrackteEinheit = 'stueck';
+
+          const nummern = zutatgefunden.numbers().get() as number[];
+          const mengeUngetreckt =
+            nummern && nummern.length > 0 ? nummern[0] : 1;
+
+          ergebnisliste.push({
+            name: nameLebensmittelFinal,
+            menge_feste_Lebensmittel:
+              ungetrackteEinheit !== 'ml' ? mengeUngetreckt : 0,
+            menge_fluessigkeiten:
+              ungetrackteEinheit === 'ml' ? mengeUngetreckt : 0,
+            einheit: ungetrackteEinheit,
+          });
         } else {
           this.logger.log(
             `[NLP-Treffer] Extrahiertes Wort steht im Lexikon : "${erkannteZutatString}"`,
@@ -330,10 +372,10 @@ export class EinheitenAusleseStandaClass {
               zeileklein.includes('packung')
             ) {
               finaleEinheit = 'pck';
-            } else if (zeileklein.includes('g')) {
-              finaleEinheit = 'g';
             } else if (zeileklein.includes('bund')) {
               finaleEinheit = 'bund';
+            } else if (zeileklein.includes('g')) {
+              finaleEinheit = 'g';
             } else {
               finaleEinheit = 'stueck';
             }
