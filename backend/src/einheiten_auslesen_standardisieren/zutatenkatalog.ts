@@ -69,29 +69,32 @@ export const ZUTATEN_KATALOG = {
     stueck: 15,
   },
   fleischtomate: { standardEinheit: 'g' as const, stueck: 300, gross: 400 },
-  zwiebel: {
-    standardEinheit: 'g' as const,
-    klein: 40,
-    mittelgross: 80,
-    gross: 120,
-    stueck: 80,
-  },
   zwiebeln: {
     standardEinheit: 'g' as const,
     klein: 40,
     mittelgross: 80,
     gross: 120,
     stueck: 80,
+    aliase: ['zwiebel'],
+  },
+  frühlingszwiebeln: {
+    standardEinheit: 'g' as const,
+    klein: 10,
+    mittelgross: 15,
+    gross: 20,
+    stueck: 15,
+    aliase: ['fruehlingszwiebel', 'fruehlingszwiebeln', 'frühlingszwiebel'],
   },
   suppengruen: {
     standardEinheit: 'bund' as const,
   },
-  rotezwiebel: {
+  'rote zwiebel': {
     standardEinheit: 'g' as const,
     klein: 40,
     mittelgross: 80,
     gross: 120,
     stueck: 80,
+    aliase: ['rote zwiebeln'],
   },
   strauchtomaten: {
     standardEinheit: 'g' as const,
@@ -109,14 +112,19 @@ export const ZUTATEN_KATALOG = {
     gross: 40,
     stueck: 25,
   },
-  knoblauchzehe: { standardEinheit: 'g' as const, zehe: 3, stueck: 3, tl: 5 },
+  knoblauchzehe: {
+    standardEinheit: 'g' as const,
+    zehe: 3,
+    stueck: 3,
+    tl: 5,
+    aliase: ['knoblauchzehen'],
+  },
   kartoffel: {
     standardEinheit: 'g' as const,
     klein: 50,
     mittelgross: 90,
     gross: 150,
     stueck: 90,
-    aliase: ['knoblauchzehen'],
   },
   suesskartoffel: {
     standardEinheit: 'g' as const,
@@ -132,12 +140,21 @@ export const ZUTATEN_KATALOG = {
     gross: 120,
     stueck: 80,
   },
-  moehre: {
+  moehren: {
     standardEinheit: 'g' as const,
     klein: 50,
     mittelgross: 80,
     gross: 120,
     stueck: 80,
+    alias: ['moehre'],
+  },
+  zuckerschoten: {
+    standardEinheit: 'g' as const,
+    klein: 50,
+    mittelgross: 80,
+    gross: 120,
+    stueck: 80,
+    alias: ['zuckerschoten'],
   },
   paprika: {
     standardEinheit: 'g' as const,
@@ -519,7 +536,17 @@ export const ZUTATEN_KATALOG = {
   seelachs: { standardEinheit: 'g' as const, filet: 150, portion: 150 },
   forelle: { standardEinheit: 'g' as const, stueck: 300, filet: 70 },
   dorade: { standardEinheit: 'g' as const, stueck: 350 },
-  thunfisch: { standardEinheit: 'g' as const, dose: 150, portion: 150 },
+  thunfisch: {
+    standardEinheit: 'g' as const,
+    dose: 150,
+    portion: 150,
+    aliase: [
+      'thunfisch in öl',
+      'thunfisch in oel',
+      'thunfisch im eigenen saft',
+      'thunfisch eigener saft',
+    ],
+  },
   garnele: {
     standardEinheit: 'g' as const,
     stueck: 15,
@@ -551,12 +578,24 @@ export const ZUTATEN_KATALOG = {
     el: 15,
     tl: 5,
   },
-  cremefraiche: {
+  'crème fraîche': {
     standardEinheit: 'g' as const,
     becher: 150,
     el: 15,
     tl: 5,
-    aliase: ['creme fraiche', 'crème fraîche classic'],
+    aliase: [
+      'creme fraiche',
+      'crème fraîche classic',
+      'crème fraîche',
+      'crème',
+    ],
+    'Bergkäse Rahmstufe': {
+      standardEinheit: 'g' as const,
+      stueck: 200,
+      el: 15,
+      tl: 5,
+      aliase: ['bergkaese rahmstufe'],
+    },
   },
   cremelegere: { standardEinheit: 'g' as const, becher: 150 },
   kondensmilch: { standardEinheit: 'g' as const, dose: 340, schuss: 10 },
@@ -595,7 +634,7 @@ export const ZUTATEN_KATALOG = {
   mascarpone: { standardEinheit: 'g' as const, packung: 250, el: 15 },
   ricotta: { standardEinheit: 'g' as const, packung: 250, el: 15 },
   frischkaese: { standardEinheit: 'g' as const, packung: 200, el: 15, tl: 5 },
-  doppelrahm_frischkaese: {
+  'doppelrahm frischkaese': {
     standardEinheit: 'g' as const,
     packung: 200,
     el: 15,
@@ -760,7 +799,7 @@ export const ZUTATEN_KATALOG = {
     stueck: 1,
     packung: 200,
   },
-  gemahlenemandeln: { standardEinheit: 'g' as const, el: 10, packung: 200 },
+  'gemahlene mandeln': { standardEinheit: 'g' as const, el: 10, packung: 200 },
   haselnuesse: { standardEinheit: 'g' as const, handvoll: 30, stueck: 1 },
   cashewnuesse: { standardEinheit: 'g' as const, handvoll: 30, packung: 200 },
   paranuesse: { standardEinheit: 'g' as const, handvoll: 35, stueck: 5 },
@@ -860,7 +899,12 @@ export const ZUTATEN_KATALOG = {
   },
   olivenoel: { standardEinheit: 'ml' as const, el: 15, tl: 5, schuss: 10 },
   rapsoel: { standardEinheit: 'ml' as const, el: 15, tl: 5 },
-  sonnenblumenoel: { standardEinheit: 'ml' as const, el: 15, tasse: 200 },
+  sonnenblumenoel: {
+    standardEinheit: 'ml' as const,
+    el: 15,
+    tasse: 200,
+    aliase: ['sonnenblumenöl'],
+  },
   sesamoel: { standardEinheit: 'ml' as const, tl: 5, el: 15 },
   kokosoel: { standardEinheit: 'g' as const, tl: 4, el: 12 },
   balsamico: { standardEinheit: 'ml' as const, el: 15, schuss: 10 },
@@ -951,6 +995,7 @@ export const ZUTATEN_KATALOG = {
     tl: 5,
     messerspitze: 0.5,
     dreh: 0.1,
+    alias: ['frisch gemahlener pfeffer'],
   },
 
   speiseöl: {
@@ -1037,9 +1082,9 @@ export const ZUTATEN_KATALOG = {
   schwarzerpfeffer: { standardEinheit: 'g' as const, prise: 1, tl: 5 },
   paprikapulver: { standardEinheit: 'g' as const, prise: 1 },
   essig: { standardEinheit: 'ml' as const, schuss: 10, tl: 5, el: 15 },
-  ei: {
+  eier: {
     standardEinheit: 'stueck' as const,
-    aliase: ['eier'],
+    aliase: ['ei'],
   },
   rotweinessig: { standardEinheit: 'ml' as const, el: 15 },
   wasser: {

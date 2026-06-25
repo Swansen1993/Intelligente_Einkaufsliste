@@ -8,7 +8,7 @@ import pdfParse from 'pdf-parse-fork';
 import nlp from 'compromise';
 
 export interface AnalysiereZutat {
-  // Interface einführen um festzulegen wie die extrahierten Daten aus den PDFs ausssehen sollen
+  // Interface einführen um festzulegen wie die extrahierten Daten aus den PDFs aussehen sollen
   name: string;
   menge_feste_Lebensmittel: number;
   menge_fluessigkeiten: number;
@@ -94,6 +94,9 @@ export class EinheitenAusleseStandaClass {
       bereinigterText = bereinigterText.replace(markenRegex, '');
     }
 
+    // Entfernt Zeilen, die NUR aus Zahlen und optionalen Leerzeichen bestehen
+    bereinigterText = bereinigterText.replace(/^\s*\d+\s*$/gm, '');
+
     bereinigterText = bereinigterText.replace(/ +/g, ' ');
 
     return bereinigterText;
@@ -109,11 +112,14 @@ export class EinheitenAusleseStandaClass {
     const ergebnisliste: AnalysiereZutat[] = [];
     const alleWoerter: string[] = [];
 
+    // Den Hauptnamen des Lebensmittels in das String Array alleWoerter mit push() hinzufügen
     for (const [hauptkey, daten] of Object.entries(ZUTATEN_KATALOG)) {
       alleWoerter.push(hauptkey.toLowerCase().trim());
 
+      // Die Values der Lebenmittel als any deklarieren ansonsten können wir nicht über die Values itterieren
       const datenLebensmittelImKatalogTypisiert = daten as any;
 
+      // hinzufügen der alias einträge der Lebensmittel in das alleWörter String Array
       if (
         datenLebensmittelImKatalogTypisiert.aliase &&
         Array.isArray(datenLebensmittelImKatalogTypisiert.aliase)
@@ -123,7 +129,7 @@ export class EinheitenAusleseStandaClass {
         }
       }
     }
-
+    // Die Einträge im alleWoerter -String Array nach ihrer länge sortieren, so können wir garantieren das Teilwoerter nicht falsch gematcht werden zu dem kompletten wort (z.B Rotwein wird als Rotweinessig erkannt)
     alleWoerter.sort((a, b) => b.length - a.length);
 
     // Erstellen des Zutatenlexikons alle Lebensmittel in der Liste haben das Label 'Zutat'
@@ -132,6 +138,7 @@ export class EinheitenAusleseStandaClass {
       const sauber = wort.toLowerCase().trim();
       einkaufslexikon[sauber] = 'Zutat';
 
+      // ä ü ö umwandeln im Lexikon ansonten kann compromise diese Wörter nicht erkennen.
       const umlateEntfernen = sauber
         .replace(/ä/g, 'ae')
         .replace(/ö/g, 'oe')
@@ -141,259 +148,217 @@ export class EinheitenAusleseStandaClass {
       einkaufslexikon[umlateEntfernen] = 'Zutat';
     });
 
-    // Markennamen ignorieren
-    for (const marke of MARKEN_IGNORIEREN) {
-      einkaufslexikon[marke.toLowerCase().trim()] = 'Marke'; // Datentyp Marke dadurch können diese effektiv entfernt werden/ ignoriert werden
-    }
-
+    // Leere Zeilen überspringen
     for (const einzelnezeile of zeilen) {
       if (!einzelnezeile) continue;
 
       const zeileklein = einzelnezeile.toLowerCase().trim();
-
       const umlauteEntfernenNLP = zeileklein
         .replace(/ä/g, 'ae')
         .replace(/ö/g, 'oe')
         .replace(/ü/g, 'ue')
         .replace(/ß/g, 'ss');
 
-      const zutatgefunden = nlp(umlauteEntfernenNLP, einkaufslexikon);
-      const istZutat = zutatgefunden.has('#Zutat');
       const startetMitMenge =
-        /^\d|^[0-9]|^etwas\s|^etwa\s|^bund\s|^eine\s|^ein\s/i.test(zeileklein);
+        /^\d+\s*(g|ml|el|tl|bund|pck|stueck|blaetter)?\b|^(|eine|ein|gemahlener|gemahlene)\b/i.test(
+          umlauteEntfernenNLP,
+        );
 
-      // Wenn mitten in der Lebensmittelliste Überschriften auftauchen entfernen wir diese.
-      // Die Zeile muss entweder ein Lebensmittel beinhalten oder die Zeile startet mit einer Menge,  falls beides nicht zutrifft wird die Zeile übersprungen.
-      // Bietet auch einen schutz davor das lebensmittel vom Rezeptteil ausgelesen und gespeichert werden. Falls eines von beidem zutrifft wird das wort extrahiert.
-      if (!startetMitMenge || !istZutat) {
+      if (!startetMitMenge) {
         continue;
       }
 
+      const zutatgefunden = nlp(umlauteEntfernenNLP, einkaufslexikon);
+      const nlpTreffer = zutatgefunden.match('#Zutat');
+      const istZutat = nlpTreffer.found;
+      let nameLebensmittelFinal = 'empty';
+
       let imKatalogGefunden = false;
 
-      // Text den Compromise gefunden hat -> Berarbeitet
-      if (zutatgefunden.has('#Zutat')) {
-        const erkannteZutatString = zutatgefunden
-          .match('#Zutat')
-          .text()
-          .trim()
-          .toLowerCase();
+      if (startetMitMenge && !istZutat) {
+        nameLebensmittelFinal = einzelnezeile.trim().toLowerCase();
 
-        // Längere Lebensmittel  die Teilwörter von anderen Lebensmitteln enthalten abfangen z.B. rotweinessigessenz enthält rotweinessig , steht aber z.b nicht im Lexikon. Wir müssen verhindern das falsche zutaten erkannt werden.
-        // Regular Expression überprüft ob das Wort im Text von wortgrenzen umgeben ist, wenn es nicht von Wortgrenzen umgeben ist war es nicht das gesammte wort, sondern nur ein Teilwort.
-        const exaktesWortRegex = new RegExp(
-          `\\b${erkannteZutatString}\\b`,
+        this.logger.log(
+          `[NLP-Treffer] Extrahiertes Wort steht nicht im Lexikon : "${nameLebensmittelFinal}" !`,
+        );
+
+        let ungetrackteEinheit:
+          | 'g'
+          | 'ml'
+          | 'pck'
+          | 'bund'
+          | 'blaetter'
+          | 'stueck' = 'g';
+
+        if (zeileklein.includes('ml') || zeileklein.includes('milliliter'))
+          ungetrackteEinheit = 'ml';
+        else if (zeileklein.includes('pck') || zeileklein.includes('packung'))
+          ungetrackteEinheit = 'pck';
+        else if (zeileklein.includes('bund')) ungetrackteEinheit = 'bund';
+        else if (zeileklein.includes('g')) ungetrackteEinheit = 'g';
+        else ungetrackteEinheit = 'stueck';
+
+        const nummern = zutatgefunden.numbers().get() as number[];
+        const mengeUngetreckt = nummern && nummern.length > 0 ? nummern[0] : 1;
+
+        ergebnisliste.push({
+          name: nameLebensmittelFinal,
+          menge_feste_Lebensmittel:
+            ungetrackteEinheit !== 'ml' ? mengeUngetreckt : 0,
+          menge_fluessigkeiten:
+            ungetrackteEinheit === 'ml' ? mengeUngetreckt : 0,
+          einheit: ungetrackteEinheit,
+        });
+        continue;
+      }
+
+      const erkannteZutatString = nlpTreffer
+        .first()
+        .text()
+        .trim()
+        .toLowerCase();
+
+      const exaktesWortRegex = new RegExp(`\\b${erkannteZutatString}\\b`, 'i');
+      const istkomplettesWort = exaktesWortRegex.test(umlauteEntfernenNLP);
+
+      this.logger.log(
+        `[NLP-Treffer] Extrahiertes Wort steht im Lexikon : "${erkannteZutatString}"`,
+      );
+
+      const anzahlLebensmittelImRezept = zutatgefunden
+        .numbers()
+        .get() as number[];
+
+      const mengegefunden =
+        anzahlLebensmittelImRezept && anzahlLebensmittelImRezept.length > 0 // Abfrage der Menge des Lebensmittel und sicherheitsmechanismus mit .length > 0 um keine leeren Arrays mit undefined Datentyp zurückzugeben.
+          ? anzahlLebensmittelImRezept[0] //  Verwende die Zahl im ersten index des Arrays wenn beide Bedingungen wahr sind . Verwende en default Wert 1 wenn die Auswertung false ergibt (keine Mengenangabe)
+          : 1;
+
+      let zutatenlisteEintrag = {
+        standardEinheit: 'g',
+        kategorie: '',
+        aliase: [] as string[],
+        stueck: '' as any,
+        mittelgross: '' as any,
+      };
+
+      for (const [
+        hauptNameDesLebensmittelImKatalog,
+        datenLebensmittelImKatalog,
+      ] of Object.entries(ZUTATEN_KATALOG)) {
+        const matchtHauptname =
+          hauptNameDesLebensmittelImKatalog.toLowerCase() ===
+          erkannteZutatString;
+
+        const datenLebensmittelImKatalogTypisiert =
+          datenLebensmittelImKatalog as any;
+
+        const istEinAlias =
+          datenLebensmittelImKatalogTypisiert.aliase &&
+          Array.isArray(datenLebensmittelImKatalogTypisiert.aliase) // Überprüfen ob der Eintrag im Lexikon die Property aliase enthält und ob die property aliase ein Array enthält und nicht nur einen String
+            ? datenLebensmittelImKatalogTypisiert.aliase.some((alias) => {
+                const aliasnachcheck = String(alias).toLowerCase().trim();
+                return erkannteZutatString === aliasnachcheck;
+              })
+            : false;
+
+        if (matchtHauptname || istEinAlias) {
+          zutatenlisteEintrag = datenLebensmittelImKatalogTypisiert; // Zutatenliste Eintrag bekommt den Alias Namen
+          nameLebensmittelFinal = hauptNameDesLebensmittelImKatalog; // Überschriebt den alias mit dem Hauptwort
+          imKatalogGefunden = true;
+          break;
+        }
+      }
+
+      let finaleEinheit: 'g' | 'ml' | 'pck' | 'bund' | 'blaetter' | 'stueck' =
+        'g';
+      let berechneteMenge = 0;
+
+      if (imKatalogGefunden) {
+        let umrechnungsFaktor = 1;
+        let einheitGefunden = false;
+
+        const standardEinheitRegex = new RegExp(
+          `\\b${zutatenlisteEintrag.standardEinheit}\\b`,
           'i',
         );
-        const istkomplettesWort = exaktesWortRegex.test(zeileklein);
 
-        let nameLebensmittelFinal = erkannteZutatString;
+        if (standardEinheitRegex.test(zeileklein)) {
+          berechneteMenge = mengegefunden;
+          finaleEinheit = zutatenlisteEintrag.standardEinheit as any;
+          einheitGefunden = true;
+        }
 
-        if (!istkomplettesWort) {
-          imKatalogGefunden = false;
-          nameLebensmittelFinal = einzelnezeile.trim().toLowerCase();
+        if (!einheitGefunden) {
+          // 1. Spezifische Einheiten aus dem Katalog prüfen (z.B. 'bund', 'stueck')
+          for (const key of Object.keys(zutatenlisteEintrag)) {
+            if (
+              key === 'standardEinheit' ||
+              key === 'kategorie' ||
+              key === 'aliase'
+            )
+              continue;
 
-          this.logger.log(
-            `[NLP-Treffer] Extrahiertes Wort das nicht im Lexikon steht: "${nameLebensmittelFinal}"`,
-          );
-
-          let ungetrackteEinheit:
-            | 'g'
-            | 'ml'
-            | 'pck'
-            | 'bund'
-            | 'blaetter'
-            | 'stueck' = 'g';
-
-          if (zeileklein.includes('ml') || zeileklein.includes('milliliter'))
-            ungetrackteEinheit = 'ml';
-          else if (zeileklein.includes('pck') || zeileklein.includes('packung'))
-            ungetrackteEinheit = 'pck';
-          else if (zeileklein.includes('bund')) ungetrackteEinheit = 'bund';
-          else if (zeileklein.includes('g')) ungetrackteEinheit = 'g';
-          else ungetrackteEinheit = 'stueck';
-
-          const nummern = zutatgefunden.numbers().get() as number[];
-          const mengeUngetreckt =
-            nummern && nummern.length > 0 ? nummern[0] : 1;
-
-          ergebnisliste.push({
-            name: nameLebensmittelFinal,
-            menge_feste_Lebensmittel:
-              ungetrackteEinheit !== 'ml' ? mengeUngetreckt : 0,
-            menge_fluessigkeiten:
-              ungetrackteEinheit === 'ml' ? mengeUngetreckt : 0,
-            einheit: ungetrackteEinheit,
-          });
-        } else {
-          this.logger.log(
-            `[NLP-Treffer] Extrahiertes Wort steht im Lexikon : "${erkannteZutatString}"`,
-          );
-
-          const anzahlLebensmittelImRezept = zutatgefunden
-            .numbers()
-            .get() as number[];
-
-          const mengegefunden =
-            anzahlLebensmittelImRezept && anzahlLebensmittelImRezept.length > 0 // Abfrage der Menge des Lebensmittel und sicherheitsmechanismus mit .length > 0 um keine leeren Arrays mit undefined Datentyp zurückzugeben.
-              ? anzahlLebensmittelImRezept[0] //  Verwende die Zahl im ersten index des Arrays wenn beide Bedingungen wahr sind . Verwende en default Wert 1 wenn die Auswertung false ergibt (keine Mengenangabe)
-              : 1;
-
-          let zutatenlisteEintrag = {
-            standardEinheit: 'g',
-            kategorie: '',
-            aliase: [] as string[],
-            stueck: '' as any,
-            mittelgross: '' as any,
-          };
-
-          for (const [
-            hauptNameDesLebensmittelImKatalog,
-            datenLebensmittelImKatalog,
-          ] of Object.entries(ZUTATEN_KATALOG)) {
-            const matchtHauptname =
-              hauptNameDesLebensmittelImKatalog.toLowerCase() ===
-              erkannteZutatString;
-
-            const datenLebensmittelImKatalogTypisiert =
-              datenLebensmittelImKatalog as any;
-
-            const istEinAlias =
-              datenLebensmittelImKatalogTypisiert.aliase &&
-              Array.isArray(datenLebensmittelImKatalogTypisiert.aliase) // Überprüfen ob der Eintrag im Lexikon die Property aliase enthält und ob die property aliase ein Array enthält und nicht nur einen String
-                ? datenLebensmittelImKatalogTypisiert.aliase.some((alias) => {
-                    const aliasnachcheck = String(alias).toLowerCase().trim();
-                    return erkannteZutatString === aliasnachcheck;
-                  })
-                : false;
-
-            if (matchtHauptname || istEinAlias) {
-              zutatenlisteEintrag = datenLebensmittelImKatalogTypisiert; // Zutatenliste Eintrag bekommt den Alias Namen
-              nameLebensmittelFinal = hauptNameDesLebensmittelImKatalog; // Überschriebt den alias mit dem Hauptwort
-              imKatalogGefunden = true;
+            const einheitRegex = new RegExp(`\\b${key}\\b`, 'i');
+            if (einheitRegex.test(zeileklein)) {
+              umrechnungsFaktor = (zutatenlisteEintrag as any)[key];
+              einheitGefunden = true;
               break;
             }
           }
 
-          let finaleEinheit:
-            | 'g'
-            | 'ml'
-            | 'pck'
-            | 'bund'
-            | 'blaetter'
-            | 'stueck' = 'g';
-          let berechneteMenge = 0;
+          // 2. Allgemeine Einheiten prüfen (z.B. 'el', 'tl')
+          if (!einheitGefunden) {
+            for (const mengeUndEinheit of ALLGEMEINE_MENGEN) {
+              const matchtAllgemeineEinheit = mengeUndEinheit.schluessel.some(
+                (schluessel) => {
+                  const suchRegex = new RegExp(`\\b${schluessel}\\b`, 'i');
+                  return suchRegex.test(zeileklein);
+                },
+              );
 
-          if (imKatalogGefunden) {
-            let umrechnungsFaktor = 1;
-            let einheitGefunden = false;
-
-            const standardEinheitRegex = new RegExp(
-              `\\b${zutatenlisteEintrag.standardEinheit}\\b`,
-              'i',
-            );
-
-            if (standardEinheitRegex.test(zeileklein)) {
-              berechneteMenge = mengegefunden;
-              finaleEinheit = zutatenlisteEintrag.standardEinheit as any;
-              einheitGefunden = true;
-            }
-
-            if (!einheitGefunden) {
-              // 1. Spezifische Einheiten aus dem Katalog prüfen (z.B. 'bund', 'stueck')
-              for (const key of Object.keys(zutatenlisteEintrag)) {
-                if (
-                  key === 'standardEinheit' ||
-                  key === 'kategorie' ||
-                  key === 'aliase'
-                )
-                  continue;
-
-                const einheitRegex = new RegExp(`\\b${key}\\b`, 'i');
-                if (einheitRegex.test(zeileklein)) {
-                  umrechnungsFaktor = (zutatenlisteEintrag as any)[key];
-                  einheitGefunden = true;
-                  break;
-                }
-              }
-
-              // 2. Allgemeine Einheiten prüfen (z.B. 'el', 'tl')
-              if (!einheitGefunden) {
-                for (const mengeUndEinheit of ALLGEMEINE_MENGEN) {
-                  const matchtAllgemeineEinheit =
-                    mengeUndEinheit.schluessel.some((schluessel) => {
-                      const suchRegex = new RegExp(`\\b${schluessel}\\b`, 'i');
-                      return suchRegex.test(zeileklein);
-                    });
-
-                  if (matchtAllgemeineEinheit) {
-                    umrechnungsFaktor =
-                      typeof mengeUndEinheit.faktor === 'function'
-                        ? mengeUndEinheit.faktor(zutatenlisteEintrag)
-                        : mengeUndEinheit.faktor;
-                    einheitGefunden = true;
-                    break;
-                  }
-                }
-              }
-
-              // 3. Finale Mengenberechnung für bekannte Einheiten / Stückzahlen
-              if (einheitGefunden) {
-                berechneteMenge = mengegefunden * umrechnungsFaktor;
-                finaleEinheit = zutatenlisteEintrag.standardEinheit as any;
-              } else {
-                // Stückzahl-Retter greift (z.B. bei "2 Zwiebeln" oder "4 Eier")
-                const stueckGewicht =
-                  Number(zutatenlisteEintrag.stueck) ||
-                  Number(zutatenlisteEintrag.mittelgross) ||
-                  0;
-
-                if (stueckGewicht > 0) {
-                  berechneteMenge = mengegefunden * stueckGewicht;
-                  finaleEinheit = 'g'; // In Gramm umgerechnet
-                } else {
-                  berechneteMenge = mengegefunden;
-                  finaleEinheit = 'stueck'; // Bleibt nackte Stückzahl
-                }
+              if (matchtAllgemeineEinheit) {
+                umrechnungsFaktor =
+                  typeof mengeUndEinheit.faktor === 'function'
+                    ? mengeUndEinheit.faktor(zutatenlisteEintrag)
+                    : mengeUndEinheit.faktor;
+                einheitGefunden = true;
+                break;
               }
             }
           }
-          // FALL 2: FALLBACK FÜR UNBEKANNTES LEBENSMITTEL
-          else {
-            nameLebensmittelFinal = einzelnezeile.trim();
 
-            if (
-              zeileklein.includes('ml') ||
-              zeileklein.includes('milliliter')
-            ) {
-              finaleEinheit = 'ml';
-            } else if (
-              zeileklein.includes('pck') ||
-              zeileklein.includes('packung')
-            ) {
-              finaleEinheit = 'pck';
-            } else if (zeileklein.includes('bund')) {
-              finaleEinheit = 'bund';
-            } else if (zeileklein.includes('g')) {
-              finaleEinheit = 'g';
+          // 3. Finale Mengenberechnung für bekannte Einheiten / Stückzahlen
+          if (einheitGefunden) {
+            berechneteMenge = mengegefunden * umrechnungsFaktor;
+            finaleEinheit = zutatenlisteEintrag.standardEinheit as any;
+          } else {
+            // Stückzahl-Retter greift (z.B. bei "2 Zwiebeln" oder "4 Eier")
+            const stueckGewicht =
+              Number(zutatenlisteEintrag.stueck) ||
+              Number(zutatenlisteEintrag.mittelgross) ||
+              0;
+
+            if (stueckGewicht > 0) {
+              berechneteMenge = mengegefunden * stueckGewicht;
+              finaleEinheit = 'g'; // In Gramm umgerechnet
             } else {
-              finaleEinheit = 'stueck';
+              berechneteMenge = mengegefunden;
+              finaleEinheit = 'stueck'; // Bleibt nackte Stückzahl
             }
-
-            this.logger.log(
-              `[Fallback] Unbekanntes Produkt erkannt. Dynamische Einheit: ${finaleEinheit} für "${nameLebensmittelFinal}"`,
-            );
           }
-
-          // Jede Zutat wird jetzt am Ende einheitlich in die Ergebnisliste eingetragen!
-          ergebnisliste.push({
-            name: nameLebensmittelFinal,
-            menge_feste_Lebensmittel:
-              finaleEinheit !== 'ml' ? berechneteMenge : 0,
-            menge_fluessigkeiten: finaleEinheit === 'ml' ? berechneteMenge : 0,
-            einheit: finaleEinheit,
-          });
         }
+      }
+
+      if (istkomplettesWort) {
+        // Jede Zutat wird jetzt einheitlich in die Ergebnisliste eingetragen!
+        ergebnisliste.push({
+          name: nameLebensmittelFinal,
+          menge_feste_Lebensmittel:
+            finaleEinheit !== 'ml' ? berechneteMenge : 0,
+          menge_fluessigkeiten: finaleEinheit === 'ml' ? berechneteMenge : 0,
+          einheit: finaleEinheit,
+        });
       }
     }
     this.logger.log(`Analyse beendet. ${ergebnisliste.length} `);
