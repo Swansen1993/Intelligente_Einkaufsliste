@@ -2,3 +2,7 @@
 node_modules/.cache/prettier/.prettier-caches/5a6d23baefb0ce33ffeb7a1cff81bbb0a04d5e85.json
 /node_modules 
 .cache/
+/backend/dist/
+/backend/.build-staging-*/
+/backend/.tsconfig-build-staging-*.json
+/backend/.dist-backup-*/

@@ -2,9 +2,11 @@
 
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { setzeEinkaufsliste } from '../stores/einkaufsliste';
 
 
 const hochgeladenePDFs = ref<File[]>([]);
+const wirdVerarbeitet = ref(false);
 const router = useRouter()
 
 
@@ -14,12 +16,14 @@ async function sendeDatenInsBackend(){
   alert("Mindestens eine Datei hochladen")
   return;
  }
+ if (wirdVerarbeitet.value) return;
 
  const packet = new FormData();
   hochgeladenePDFs.value.forEach((datei) =>
    packet.append("rezepte", datei)
  );
 
+ wirdVerarbeitet.value = true;
   try{
   const antwort = await fetch('http://localhost:3000/einheiten-auslesen-standardisieren/berechne',{
   method: 'POST',
@@ -28,17 +32,23 @@ async function sendeDatenInsBackend(){
  
   if (antwort.ok){
    const einkaufslisteDaten = await antwort.json();
-   router.push({name : 'einkaufsliste'});
+   setzeEinkaufsliste(einkaufslisteDaten);
+   await router.push({name : 'einkaufsliste'});
   console.log("Berechnung erfolgreich", einkaufslisteDaten)
    }
   
   else{
-    alert("Fehler beim berechnen der Einkaufliste");
+    const meldung = await antwort.text();
+    alert(`Fehler beim Berechnen der Einkaufsliste (${antwort.status}): ${meldung || antwort.statusText}`);
   }
 }
 
  catch(fehler){
  console.error("netzwerkfehler",fehler);
+ alert("Das Backend ist nicht erreichbar. Bitte NestJS auf Port 3000 starten.");
+ }
+ finally {
+  wirdVerarbeitet.value = false;
  }
 } 
 
@@ -46,22 +56,21 @@ async function sendeDatenInsBackend(){
 
 function verarbeitegedropptePdfs (event: DragEvent){
   const dateiListe = event.dataTransfer?.files;
-     if (!dateiListe) return;  // Wenn die Dateiliste Leer ist brechen wir ab 
+  if (!dateiListe || dateiListe.length === 0) return;  // Wenn die Dateiliste Leer ist brechen wir ab 
 
-  const einzelneDatei = dateiListe[0]; // Wir entnehmen nur die erste Datei in der Liste 
-      if (!einzelneDatei) return       // Nach der Prüfung ist in der variable ganz sicher eine Datei = Datentyp File
-
-      if (einzelneDatei.type !== 'application/pdf'){  // Prüfung ob eine pdf datei abgelegt wurde
-        alert("Stop! Es sind nur PDF-Dateien erlaubt!")
-        return;
+  for (const datei of Array.from(dateiListe)){
+    if(datei.type !== 'application/pdf'){
+      alert(`"${datei.name}" ist keine PDF-Datei und wurde übersprungen`);
+      continue;
+    }
+  
+    if (hochgeladenePDFs.value.length>=30){    // Maximum einführen 
+      alert("Maximum von 30 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!");
+      break;   // Funktion wird abgebrochen, falls versucht wird mehr als 30 Dateien hochzuladen 
       }
 
-      if (hochgeladenePDFs.value.length>=5){    // Maximum einführen 
-        alert("Maximum von 5 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!")
-        return;   // Funktion wird abgebrochen, falls versucht wird mehr als 5 Dateien hochzuladen 
-      }
-
-     hochgeladenePDFs.value.push(einzelneDatei) // Absoeichern des Files in dem Array. 
+     hochgeladenePDFs.value.push(datei) // Absoeichern des Files in dem Array. 
+  }
 }
 
 function loescheDatei (indexZuLoeschen:number) {
@@ -87,7 +96,7 @@ function loescheDatei (indexZuLoeschen:number) {
 
  <div class="main-content">
   <div class="seitenleiste-pdf">
-    <p class="seitenleiste-hinweis">Maximum an 5 PDF-Dateien erlaubt:</p>
+    <p class="seitenleiste-hinweis">Maximum an 30 PDF-Dateien erlaubt:</p>
     <div>
     <ul class = dateienliste>
 
@@ -113,7 +122,12 @@ function loescheDatei (indexZuLoeschen:number) {
 
   
   <div>
-    <button  @click="sendeDatenInsBackend" class="button-berechne-menge">Berechne Menge</button>
+    <button
+      @click="sendeDatenInsBackend"
+      class="button-berechne-menge"
+      :disabled="wirdVerarbeitet">
+      {{ wirdVerarbeitet ? 'Rezepte werden verarbeitet...' : 'Berechne Menge' }}
+    </button>
   </div>
 
 </div>
@@ -182,7 +196,7 @@ function loescheDatei (indexZuLoeschen:number) {
   padding: 15px;
   margin-left: 25px;
   color: black;
-  font-size: x-large;
+  font-size: medium;
   font-weight: bolder;
   overflow-y: auto;
   }

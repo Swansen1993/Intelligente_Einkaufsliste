@@ -3,5 +3,6 @@ import { MengeBerrechnenKategorisierenService } from './menge_berrechnen_kategor
 
 @Module({
   providers: [MengeBerrechnenKategorisierenService],
+  exports: [MengeBerrechnenKategorisierenService],
 })
 export class MengeBerrechnenKategorisierenModule {}

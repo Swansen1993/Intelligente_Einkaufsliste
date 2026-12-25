@@ -6,16 +6,18 @@ import {
 import { UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { UploadedFiles } from '@nestjs/common';
-import { Multer } from 'Multer';
+import { Multer } from 'multer';
+import { MengeBerrechnenKategorisierenService } from '../menge_berrechnen_kategorisieren/menge_berrechnen_kategorisieren.service';
 
 @Controller('einheiten-auslesen-standardisieren')
 export class EinheitenAuslesenStandardisierenController {
   constructor(
     private readonly einheitenAuslesenStandardisierenService: EinheitenAusleseStandaClass,
+    private readonly mengeBerrechnenKategorisierenService: MengeBerrechnenKategorisierenService,
   ) {}
 
   @Post('berechne')
-  @UseInterceptors(FilesInterceptor('rezepte', 5))
+  @UseInterceptors(FilesInterceptor('rezepte', 30))
   async dateienAuslesen(@UploadedFiles() files: Array<Express.Multer.File>) {
     if (!files || files.length === 0) {
       throw new BadRequestException(
@@ -38,7 +40,7 @@ export class EinheitenAuslesenStandardisierenController {
           );
 
         const reparierterStickyTest =
-          this.einheitenAuslesenStandardisierenService.repariereStickyText(
+          this.einheitenAuslesenStandardisierenService.repariereText(
             pdfTextExtraktion,
           );
 
@@ -60,6 +62,22 @@ export class EinheitenAuslesenStandardisierenController {
       `"Verarbeitung abgeschlossen es wurden ${dateienLebensmittelsammeln.length} Zutaten gefunden`,
     );
 
-    return dateienLebensmittelsammeln;
+    const einkaufsliste =
+      this.mengeBerrechnenKategorisierenService.zusammenfuehren(
+        dateienLebensmittelsammeln,
+      );
+
+    console.log(`--- GESAMTERGEBNIS (${einkaufsliste.length} Zutaten) ---`);
+    console.table(
+      einkaufsliste.map((z) => ({
+        Name: z.name,
+        'Fest (g)': z.menge_feste_Lebensmittel,
+        'Flüssig (ml)': z.menge_fluessigkeiten,
+        Einheit: z.einheit,
+        Kategorie: z.kategorie,
+      })),
+    );
+
+    return einkaufsliste;
   }
 }

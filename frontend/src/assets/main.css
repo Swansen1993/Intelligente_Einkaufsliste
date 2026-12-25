@@ -1,13 +1,24 @@
 @import './base.css';
 
-#app {
-  max-width: 100vw;
-  max-height: 100vh;
-  box-sizing: border-box;
-  font-weight: normal;
-  overflow: hidden;
+body {
+  max-height: none;
+  overflow: auto;
+  color: #1f2933;
+  background: #f4f7f4;
 }
 
+#app {
+  max-width: none;
+  min-height: 100vh;
+  max-height: none;
+  overflow: visible;
+  font-weight: normal;
+}
+
+h1,
+h2 {
+  color: #1b4332;
+}
 
 @media (hover: hover) {
   a:hover {

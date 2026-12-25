@@ -273,6 +273,31 @@ export class KategorisierungZutatOderZubereitungService implements OnModuleInit 
 
   public kategorisiereText(zeile: string): 'zutat' | 'zubereitung' {
     if (!zeile.trim()) return 'zubereitung';
+
+    const istSatzzeile =
+      /\b(ist|sind|wird|werden|wurde|kann|können|soll|sollte|sollen|geeignet|schmeckt|serviert|passt|passen|ergibt|dauert|braucht)\b/i.test(
+        zeile,
+      );
+
+    if (istSatzzeile) return 'zubereitung';
+
+    if (/\bappetit\b/i.test(zeile)) return 'zubereitung';
+
+    if (
+      /^\d+\s+(mit|dann|nun|danach|anschließend|anschliessend)\b/i.test(
+        zeile,
+      )
+    ) {
+      return 'zubereitung';
+    }
+
+    const istMengenzeileMitEinheit =
+      /^\d+([.,]\d+)?\s*(g|kg|ml|el|tl|pck|packung|bund|stueck|stk|tasse|dose|glas|scheibe|stange|kopf|zehe|handvoll|zweig|prise|prisen|schuss|spritzer|stiel|blatt|blaetter|liter|l)\b/.test(
+        zeile,
+      ) && zeile.trim().split(/\s+/).length <= 6;
+
+    if (istMengenzeileMitEinheit) return 'zutat';
+
     return this.klassifizierer.classify(zeile) as 'zutat' | 'zubereitung';
   }
 }
