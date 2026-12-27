@@ -17,7 +17,7 @@ export class EinheitenAuslesenStandardisierenController {
   ) {}
 
   @Post('berechne')
-  @UseInterceptors(FilesInterceptor('rezepte', 30))
+  @UseInterceptors(FilesInterceptor('rezepte', 5))
   async dateienAuslesen(@UploadedFiles() files: Array<Express.Multer.File>) {
     if (!files || files.length === 0) {
       throw new BadRequestException(

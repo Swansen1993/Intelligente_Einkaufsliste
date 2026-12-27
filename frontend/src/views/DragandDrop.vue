@@ -64,9 +64,9 @@ function verarbeitegedropptePdfs (event: DragEvent){
       continue;
     }
   
-    if (hochgeladenePDFs.value.length>=30){    // Maximum einführen 
-      alert("Maximum von 30 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!");
-      break;   // Funktion wird abgebrochen, falls versucht wird mehr als 30 Dateien hochzuladen 
+    if (hochgeladenePDFs.value.length>=5){    // Maximum einführen 
+      alert("Maximum von 5 PDF's erreicht! Es dürfen keine weiteren Dateien hinzugefügt werden!");
+      break;   // Funktion wird abgebrochen, falls versucht wird mehr als 5 Dateien hochzuladen 
       }
 
      hochgeladenePDFs.value.push(datei) // Absoeichern des Files in dem Array. 
@@ -96,7 +96,7 @@ function loescheDatei (indexZuLoeschen:number) {
 
  <div class="main-content">
   <div class="seitenleiste-pdf">
-    <p class="seitenleiste-hinweis">Maximum an 30 PDF-Dateien erlaubt:</p>
+    <p class="seitenleiste-hinweis">Maximum an 5 PDF-Dateien erlaubt:</p>
     <div>
     <ul class = dateienliste>
 

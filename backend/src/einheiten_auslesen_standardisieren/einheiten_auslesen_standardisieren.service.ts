@@ -346,11 +346,11 @@ export class EinheitenAusleseStandaClass {
     const repariereText2 = this.repariereText(nurText);
     const zeilen = this.verbindeAbgebrocheneZeilen(repariereText2.split('\n'));
     const ergebnisliste: AnalysiereZutat[] = [];
-    const alleWoerter: string[] = [];
+    const zutatenVergleich: string[] = [];
 
-    // Den Hauptnamen des Lebensmittels in das String Array alleWoerter mit push() hinzufügen
+    // Den Hauptnamen des Lebensmittels in das String Array zutatenVergleich mit push() hinzufügen
     for (const [hauptkey, daten] of Object.entries(ZUTATEN_KATALOG)) {
-      alleWoerter.push(hauptkey.toLowerCase().trim());
+      zutatenVergleich.push(hauptkey.toLowerCase().trim());
 
       // Die Values der Lebenmittel als any deklarieren ansonsten können wir nicht über die Values itterieren
       const datenLebensmittelImKatalogTypisiert = daten as any;
@@ -361,16 +361,16 @@ export class EinheitenAusleseStandaClass {
         Array.isArray(datenLebensmittelImKatalogTypisiert.aliase)
       ) {
         for (const alias of datenLebensmittelImKatalogTypisiert.aliase) {
-          alleWoerter.push(alias.toLowerCase().trim());
+          zutatenVergleich.push(alias.toLowerCase().trim());
         }
       }
     }
-    // Die Einträge im alleWoerter -String Array nach ihrer länge sortieren, so können wir garantieren das Teilwoerter nicht falsch gematcht werden zu dem kompletten wort (z.B Rotwein wird als Rotweinessig erkannt)
-    alleWoerter.sort((a, b) => b.length - a.length);
+    // Die Einträge im zutatenVergleich -String Array nach ihrer länge sortieren, so können wir garantieren das Teilwoerter nicht falsch gematcht werden zu dem kompletten wort (z.B Rotwein wird als Rotweinessig erkannt)
+    zutatenVergleich.sort((a, b) => b.length - a.length);
 
     // Erstellen des Zutatenlexikons alle Lebensmittel in der Liste haben das Label 'Zutat'
     const einkaufslexikon: Record<string, string> = {};
-    alleWoerter.forEach((wort) => {
+    zutatenVergleich.forEach((wort) => {
       const sauber = wort.toLowerCase().trim();
       einkaufslexikon[sauber] = 'Zutat';
 
@@ -426,6 +426,7 @@ export class EinheitenAusleseStandaClass {
         continue;
       }
 
+      // Wird übersprungen, aber nur wenn ganze Zeile betroffen, da auch oft 3-fach konzentriertes Tomatenmark im text stand.
       if (/^(?:\d+-)?fach\s+konzentriert$/i.test(zeileklein)) {
         continue;
       }
@@ -477,7 +478,7 @@ export class EinheitenAusleseStandaClass {
         continue;
       }
 
-      const umlauteEntfernenNLP = zeileklein
+      const nlpVergleich = zeileklein
         .replace(/ä/g, 'ae')
         .replace(/ö/g, 'oe')
         .replace(/ü/g, 'ue')
@@ -494,7 +495,7 @@ export class EinheitenAusleseStandaClass {
 
       const startetMitMenge =
         /^\d+\s*(g|ml|el|tl|bund|pck|stueck|blaetter)?\b|^(eine|ein|gemahlener|gemahlene|frisch gemahlener|frisch gemahlene)\b/i.test(
-          umlauteEntfernenNLP,
+          nlpVergleich,
         );
 
       const istNaehrwertzeile =
@@ -521,7 +522,7 @@ export class EinheitenAusleseStandaClass {
 
       let kategorie =
         this.kategorisierungZutatOderZubereitungService.kategorisiereText(
-          umlauteEntfernenNLP,
+          nlpVergleich,
         );
 
       if (kategorie === 'zubereitung') {
@@ -544,7 +545,7 @@ export class EinheitenAusleseStandaClass {
       }
 
       if (kategorie === 'zutat') {
-        const zutatgefunden = nlp(umlauteEntfernenNLP, einkaufslexikon);
+        const zutatgefunden = nlp(nlpVergleich, einkaufslexikon);
         const nlpTreffer = zutatgefunden.match('#Zutat');
 
         // Anazahl der Lebensmittel in der gesamtzeile auslesen
